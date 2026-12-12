@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8eee9; --board:#f7f9f6; --ink:#1d2b26; --muted:#5f716a; --slot:#d3ddd6;
+  --stick:#c98a3b; --stick-edge:#8f5a1c; --hit:#2f8f5b; --near:#d9a21b; --miss:#8a9791; --line:#c5d1c9;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14201c; --board:#1c2c26; --ink:#edf3ee; --muted:#9cb0a7; --slot:#2b3f37;
+  --stick:#e6b25c; --stick-edge:#b9822f; --hit:#3fb07a; --near:#e0ac2b; --miss:#4d5f58; --line:#2f4339;}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+main{width:100%;max-width:520px}
+.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoration:none;font-weight:700}
+.back:hover{color:var(--ink)}
+.back:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+h1{font-size:3rem;font-weight:800;letter-spacing:-.03em;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;line-height:1.5;max-width:46ch}
+.q{margin:0 0 14px}
+.q p{margin:0;font-size:1.35rem;font-weight:700;line-height:1.3}
+.q small{display:block;margin-top:4px;color:var(--muted)}
+.board{background:var(--board);border:1px solid var(--line);border-radius:14px;padding:20px 16px}
+.stats{display:flex;justify-content:space-between;font-weight:700;margin-bottom:18px}
+.digits{display:flex;justify-content:center;flex-wrap:wrap;gap:22px}
+.digits.compact{gap:14px}
+.digits.compact .digit{zoom:.8}
+.digit{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cell{position:relative;width:64px;height:112px}
+.seg{position:absolute;border:0;padding:0;background:var(--slot);cursor:pointer;border-radius:5px;transition:background .12s,transform .12s}
+.seg:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg.on{background:var(--stick);box-shadow:inset 0 0 0 2px var(--stick-edge);transform:scale(1.04)}
+.seg.h{width:46px;height:10px;left:9px}
+.seg.v{width:10px;height:44px}
+.seg.a{top:0}.seg.g{top:51px}.seg.d{top:102px}
+.seg.f,.seg.b{top:7px}.seg.e,.seg.c{top:59px}
+.seg.f,.seg.e{left:0}.seg.b,.seg.c{left:54px}
+.read{font-size:1.1rem;font-weight:700;height:1.4em;color:var(--muted)}
+.read.bad{color:var(--miss)}
+.actions{display:flex;gap:10px;margin-top:18px}
+button.btn{flex:1;font:inherit;font-weight:700;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.btn.main{background:var(--ink);color:var(--board);border-color:var(--ink)}
+button.btn:disabled{opacity:.35;cursor:not-allowed}
+button.btn:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+#msg{min-height:1.5em;margin:14px 0 0;text-align:center;font-weight:700}
+#msg .note{display:block;font-weight:400;color:var(--muted);margin-top:6px;line-height:1.5}
+h2{font-size:1.1rem;margin:24px 0 10px}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tile{width:48px;height:48px;border-radius:8px;display:grid;place-items:center;font-size:1.6rem;font-weight:800;color:#fff}
+.tile.hit{background:var(--hit)}.tile.near{background:var(--near);color:#1d2b26}.tile.miss{background:var(--miss)}
+.rules{color:var(--muted);line-height:1.55;font-size:.95rem}
+.rules b{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">← Home</a>
+  <h1>Sticks</h1>
+  <p class="sub">Answer the question with a number. Build your guess out of sticks, but you only get so many to spend.</p>
+
+  <div class="q" id="question" aria-live="polite"></div>
+
+  <section class="board" aria-label="Game board">
+    <div class="stats"><div>Sticks left: <b id="left"></b></div><div>Lives: <b id="lives"></b></div></div>
+    <div class="digits" id="digits"></div>
+    <div class="actions">
+      <button class="btn" id="clear">Clear sticks</button>
+      <button class="btn main" id="submit" disabled>Submit guess</button>
+    </div>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <h2>Your guesses</h2>
+  <div id="history"></div>
+
+  <h2>How it works</h2>
+  <p class="rules">Tap a slot to place or remove a stick. Every digit is drawn like a calculator display, so a <b>0</b> takes 6 sticks, a <b>1</b> takes 2 and an <b>8</b> takes 7. After each guess, <b>green</b> means the right digit in the right place, <b>yellow</b> means the digit is in the answer but elsewhere, and <b>gray</b> means it isn’t in the answer. A wrong guess costs one life.</p>
+</main>
+
+<script src="config.js"></script>
+<script src="questions.js"></script>
+<script>
+(function(){
+  var CFG = window.STICKS_CONFIG;
+  if (!CFG){
+    document.getElementById("question").innerHTML = "<p>Could not load config.js. Make sure it sits in the same folder as index.html.</p>";
+    return;
+  }
+  var LIVES = CFG.lives || 6;
+  var BASE_BUDGET = (CFG.stickBudget === undefined) ? "exact" : CFG.stickBudget;
+  var QUESTIONS = window.STICKS_QUESTIONS || [];
+
+  var MAP = {0:"abcdef",1:"bc",2:"abdeg",3:"abcdg",4:"bcfg",5:"acdfg",6:"acdefg",7:"abc",8:"abcdefg",9:"abcdfg"};
+  var SEGS = "abcdefg".split("");
+  var lookup = {};
+  Object.keys(MAP).forEach(function(n){ lookup[MAP[n].split("").sort().join("")] = n; });
+
+  var target, digitCount, budget, livesLeft, guesses, state, over, current, queue = [];
+  var digitsEl = document.getElementById("digits"), leftEl = document.getElementById("left"),
+      livesEl = document.getElementById("lives"), submitEl = document.getElementById("submit"),
+      clearEl = document.getElementById("clear"), msgEl = document.getElementById("msg"),
+      histEl = document.getElementById("history"), qEl = document.getElementById("question");
+  var readEls = [], segEls = [];
+
+  function nextQuestion(){
+    if (!QUESTIONS.length) return null;
+    if (!queue.length){
+      queue = QUESTIONS.slice();
+      if (CFG.shuffleQuestions !== false){
+        for (var i = queue.length - 1; i > 0; i--){
+          var j = Math.floor(Math.random() * (i + 1)), t = queue[i]; queue[i] = queue[j]; queue[j] = t;
+        }
+      }
+    }
+    return queue.shift();
+  }
+
+  function build(){
+    digitsEl.innerHTML = ""; readEls = []; segEls = [];
+    digitsEl.classList.toggle("compact", digitCount > 3);
+    for (var i = 0; i < digitCount; i++){
+      var wrap = document.createElement("div"); wrap.className = "digit";
+      var cell = document.createElement("div"); cell.className = "cell";
+      segEls[i] = {};
+      SEGS.forEach(function(s){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "seg " + ("adg".indexOf(s) > -1 ? "h " : "v ") + s;
+        b.setAttribute("aria-label", "Digit " + (i + 1) + ", stick " + s);
+        b.setAttribute("aria-pressed", "false");
+        b.addEventListener("click", (function(idx, seg){ return function(){ toggle(idx, seg); }; })(i, s));
+        cell.appendChild(b); segEls[i][s] = b;
+      });
+      var r = document.createElement("div"); r.className = "read";
+      wrap.appendChild(cell); wrap.appendChild(r); digitsEl.appendChild(wrap); readEls.push(r);
+    }
+  }
+
+  function used(){ var n = 0; state.forEach(function(d){ n += Object.keys(d).length; }); return n; }
+  function digitOf(i){ return lookup[Object.keys(state[i]).sort().join("")]; }
+  function emptyState(){ var s = []; for (var i = 0; i < digitCount; i++) s.push({}); return s; }
+
+  function toggle(i, s){
+    if (over) return;
+    if (state[i][s]) delete state[i][s];
+    else {
+      if (used() >= budget){ say("You are out of sticks. Remove one to place another."); return; }
+      state[i][s] = true;
+    }
+    say(""); render();
+  }
+
+  function render(){
+    var ok = true;
+    for (var i = 0; i < digitCount; i++){
+      SEGS.forEach(function(s){
+        var on = !!state[i][s];
+        segEls[i][s].classList.toggle("on", on);
+        segEls[i][s].setAttribute("aria-pressed", on);
+      });
+      var d = digitOf(i), has = Object.keys(state[i]).length > 0;
+      readEls[i].textContent = d !== undefined ? d : (has ? "?" : "");
+      readEls[i].classList.toggle("bad", d === undefined && has);
+      if (d === undefined) ok = false;
+    }
+    leftEl.textContent = budget - used();
+    livesEl.textContent = livesLeft;
+    submitEl.disabled = !ok || over;
+  }
+
+  function say(t){ msgEl.textContent = t; }
+
+  function score(g, t){
+    var res = [], pool = {};
+    for (var i = 0; i < digitCount; i++){
+      res.push("miss");
+      if (g[i] === t[i]) res[i] = "hit"; else pool[t[i]] = (pool[t[i]] || 0) + 1;
+    }
+    for (var j = 0; j < digitCount; j++){
+      if (res[j] !== "hit" && pool[g[j]]){ res[j] = "near"; pool[g[j]]--; }
+    }
+    return res;
+  }
+
+  function addRow(g, res){
+    if (!guesses.length) histEl.innerHTML = "";
+    var row = document.createElement("div"); row.className = "row";
+    var label = [];
+    for (var i = 0; i < digitCount; i++){
+      var t = document.createElement("div"); t.className = "tile " + res[i]; t.textContent = g[i];
+      row.appendChild(t);
+      label.push(g[i] + " " + ({hit:"correct",near:"wrong place",miss:"not in the answer"})[res[i]]);
+    }
+    row.setAttribute("aria-label", label.join(", "));
+    histEl.appendChild(row);
+  }
+
+  function submit(){
+    if (over || submitEl.disabled) return;
+    var g = []; for (var i = 0; i < digitCount; i++) g.push(digitOf(i));
+    var res = score(g, target);
+    addRow(g, res); guesses.push(g.join(""));
+    if (res.every(function(r){ return r === "hit"; })){
+      over = true; endRound("Correct! You got it in " + guesses.length + (guesses.length === 1 ? " guess." : " guesses."));
+    } else {
+      livesLeft--;
+      if (livesLeft <= 0){ over = true; endRound("Out of lives. The answer was " + target.join("") + "."); }
+      else { state = emptyState(); say(""); }
+    }
+    render();
+  }
+
+  function endRound(text){
+    msgEl.textContent = text;
+    if (current && current.note){
+      var n = document.createElement("span"); n.className = "note"; n.textContent = current.note; msgEl.appendChild(n);
+    }
+    var b = document.createElement("button");
+    b.className = "btn main"; b.textContent = "Play again"; b.style.cssText = "margin-top:12px;width:100%";
+    b.addEventListener("click", start); msgEl.appendChild(b); b.focus();
+  }
+
+  function start(){
+    current = nextQuestion();
+    if (current){
+      target = String(current.answer).split("");
+      qEl.innerHTML = "";
+      var p = document.createElement("p"); p.textContent = current.question;
+      var s = document.createElement("small"); s.textContent = "The answer has " + target.length + (target.length === 1 ? " digit." : " digits.");
+      qEl.appendChild(p); qEl.appendChild(s);
+    } else {
+      target = [];
+      for (var i = 0; i < (CFG.randomDigits || 3); i++) target.push(String(Math.floor(Math.random() * 10)));
+      qEl.innerHTML = "<p>Guess the hidden number.</p><small>It has " + target.length + " digits.</small>";
+    }
+    digitCount = target.length;
+    var needed = 0; target.forEach(function(d){ needed += MAP[d].length; });
+    budget = (BASE_BUDGET === "exact") ? needed : Math.max(Number(BASE_BUDGET) || 0, needed);
+    livesLeft = LIVES; guesses = []; state = emptyState(); over = false;
+    histEl.innerHTML = '<p class="rules">No guesses yet. Tap a slot to place a stick.</p>';
+    say(""); build(); render();
+  }
+
+  submitEl.addEventListener("click", submit);
+  clearEl.addEventListener("click", function(){ if (!over){ state = emptyState(); say(""); render(); } });
+  start();
+})();
+</script>
+</body>
+</html>

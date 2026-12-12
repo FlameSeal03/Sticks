@@ -24,5 +24,8 @@ window.STICKS_CONFIG = {
   /* How many digits to guess when questions.js has no questions.
      With questions, the digit count comes from each answer
      (206 is 3 digits, 1912 is 4 digits). */
-  randomDigits: 3
+  randomDigits: 3,
+
+  /* How many digits the hidden number has in hard mode. */
+  hardModeDigits: 3
 };
