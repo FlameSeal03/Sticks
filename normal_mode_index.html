@@ -44,6 +44,7 @@ h1{font-size:3rem;font-weight:800;letter-spacing:-.03em;margin:0 0 4px}
 .seg.f,.seg.e{left:0}.seg.b,.seg.c{left:54px}
 .read{font-size:1.1rem;font-weight:700;height:1.4em;color:var(--muted)}
 .read.bad{color:var(--miss)}
+.hintline{min-height:1.4em;margin:14px 0 0;text-align:center;font-weight:700;color:var(--near)}
 .actions{display:flex;gap:10px;margin-top:18px}
 button.btn{flex:1;font:inherit;font-weight:700;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button.btn.main{background:var(--ink);color:var(--board);border-color:var(--ink)}
@@ -70,7 +71,9 @@ h2{font-size:1.1rem;margin:24px 0 10px}
   <section class="board" aria-label="Game board">
     <div class="stats"><div>Sticks left: <b id="left"></b></div><div>Lives: <b id="lives"></b></div></div>
     <div class="digits" id="digits"></div>
+    <p class="hintline" id="hintline" aria-live="polite"></p>
     <div class="actions">
+      <button class="btn" id="hint">Hint</button>
       <button class="btn" id="clear">Clear sticks</button>
       <button class="btn main" id="submit" disabled>Submit guess</button>
     </div>
@@ -107,6 +110,7 @@ h2{font-size:1.1rem;margin:24px 0 10px}
       livesEl = document.getElementById("lives"), submitEl = document.getElementById("submit"),
       clearEl = document.getElementById("clear"), msgEl = document.getElementById("msg"),
       histEl = document.getElementById("history"), qEl = document.getElementById("question");
+  var hintBtn = document.getElementById("hint"), hintLine = document.getElementById("hintline");
   var readEls = [], segEls = [];
 
   function nextQuestion(){
@@ -245,11 +249,18 @@ h2{font-size:1.1rem;margin:24px 0 10px}
     budget = (BASE_BUDGET === "exact") ? needed : Math.max(Number(BASE_BUDGET) || 0, needed);
     livesLeft = LIVES; guesses = []; state = emptyState(); over = false;
     histEl.innerHTML = '<p class="rules">No guesses yet. Tap a slot to place a stick.</p>';
+    hintLine.textContent = "";
     say(""); build(); render();
   }
 
   submitEl.addEventListener("click", submit);
   clearEl.addEventListener("click", function(){ if (!over){ state = emptyState(); say(""); render(); } });
+  if (CFG.hintsEnabled === false) hintBtn.style.display = "none";
+  hintBtn.addEventListener("click", function(){
+    var h = 0, v = 0;
+    target.forEach(function(d){ MAP[d].split("").forEach(function(s){ if ("adg".indexOf(s) > -1) h++; else v++; }); });
+    hintLine.textContent = "Hint: " + h + " horizontal and " + v + " vertical sticks.";
+  });
   start();
 })();
 </script>

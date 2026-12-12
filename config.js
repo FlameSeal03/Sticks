@@ -7,7 +7,7 @@
 window.STICKS_CONFIG = {
 
   /* How many wrong guesses a player can make before losing. */
-  lives: 3,
+  lives: 6,
 
   /* How many sticks the player can spend on one guess.
      "exact"  gives exactly the sticks needed to build the answer
@@ -16,6 +16,10 @@ window.STICKS_CONFIG = {
               The game never goes below what the answer needs, so
               every question stays solvable. */
   stickBudget: "exact",
+
+  /* Show the Hint button (true) or hide it (false). The hint tells the
+     player how many horizontal and vertical sticks the answer uses. */
+  hintsEnabled: true,
 
   /* Show the questions in random order (true) or in the order
      listed in questions.js (false). */
