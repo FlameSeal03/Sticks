@@ -90,7 +90,7 @@ h2{font-size:1.1rem;margin:24px 0 10px}
     return;
   }
   var LIVES = CFG.lives || 6;
-  var BASE_BUDGET = CFG.stickBudget || 18;
+  var BASE_BUDGET = (CFG.stickBudget === undefined) ? "exact" : CFG.stickBudget;
   var QUESTIONS = window.STICKS_QUESTIONS || [];
 
   var MAP = {0:"abcdef",1:"bc",2:"abdeg",3:"abcdg",4:"bcfg",5:"acdfg",6:"acdefg",7:"abc",8:"abcdefg",9:"abcdfg"};
@@ -238,7 +238,7 @@ h2{font-size:1.1rem;margin:24px 0 10px}
     }
     digitCount = target.length;
     var needed = 0; target.forEach(function(d){ needed += MAP[d].length; });
-    budget = Math.max(BASE_BUDGET, needed);
+    budget = (BASE_BUDGET === "exact") ? needed : Math.max(Number(BASE_BUDGET) || 0, needed);
     livesLeft = LIVES; guesses = []; state = emptyState(); over = false;
     histEl.innerHTML = '<p class="rules">No guesses yet. Tap a slot to place a stick.</p>';
     say(""); build(); render();
