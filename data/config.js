@@ -1,7 +1,7 @@
 /* ==========================================================
    STICKS: settings
    Edit this file to change how the game plays. Questions live
-   in questions.js. Save, refresh the page, and the changes apply.
+   in data/questions.js. Save, refresh the page, and the changes apply.
    ========================================================== */
 
 window.STICKS_CONFIG = {
@@ -20,6 +20,11 @@ window.STICKS_CONFIG = {
   /* Show the Hint button (true) or hide it (false). The hint tells the
      player how many horizontal and vertical sticks the answer uses. */
   hintsEnabled: true,
+
+  /* How many lives using the hint costs. 0 makes the hint free.
+     The cost is paid once per round, and the hint is unavailable
+     if it would use the player's last life. */
+  hintCost: 1,
 
   /* Show the questions in random order (true) or in the order
      listed in questions.js (false). */

@@ -1,0 +1,66 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap");
+
+:root{
+  --bg:#e8eee9; --board:#f7f9f6; --ink:#1d2b26; --muted:#5f716a; --slot:#d3ddd6;
+  --stick:#c98a3b; --stick-edge:#8f5a1c; --hit:#2f8f5b; --near:#d9a21b; --miss:#8a9791; --line:#c5d1c9;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14201c; --board:#1c2c26; --ink:#edf3ee; --muted:#9cb0a7; --slot:#2b3f37;
+  --stick:#e6b25c; --stick-edge:#b9822f; --hit:#3fb07a; --near:#e0ac2b; --miss:#4d5f58; --line:#2f4339;}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+main{width:100%;max-width:520px}
+.back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoration:none;font-weight:700}
+.back:hover{color:var(--ink)}
+.back:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+h1{font-size:3rem;font-weight:800;letter-spacing:-.03em;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;line-height:1.5;max-width:46ch}
+.q{margin:0 0 14px}
+.q p{margin:0;font-size:1.35rem;font-weight:700;line-height:1.3}
+.q small{display:block;margin-top:4px;color:var(--muted)}
+.board{background:var(--board);border:1px solid var(--line);border-radius:14px;padding:20px 16px}
+.stats{display:flex;justify-content:space-between;font-weight:700;margin-bottom:18px}
+.digits{display:flex;justify-content:center;flex-wrap:wrap;gap:22px}
+.digits.compact{gap:14px}
+.digits.compact .digit{zoom:.8}
+.digit{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cell{position:relative;width:64px;height:112px}
+.seg{position:absolute;border:0;padding:0;background:var(--slot);cursor:pointer;border-radius:5px;transition:background .12s,transform .12s}
+.seg:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg.on{background:var(--stick);box-shadow:inset 0 0 0 2px var(--stick-edge);transform:scale(1.04)}
+.seg.h{width:46px;height:10px;left:9px}
+.seg.v{width:10px;height:44px}
+.seg.a{top:0}.seg.g{top:51px}.seg.d{top:102px}
+.seg.f,.seg.b{top:7px}.seg.e,.seg.c{top:59px}
+.seg.f,.seg.e{left:0}.seg.b,.seg.c{left:54px}
+.read{font-size:1.1rem;font-weight:700;height:1.4em;color:var(--muted)}
+.read.bad{color:var(--miss)}
+.hintline{min-height:1.4em;margin:14px 0 0;text-align:center;font-weight:700;color:var(--near)}
+.actions{display:flex;gap:10px;margin-top:18px}
+button.btn{flex:1;font:inherit;font-weight:700;padding:12px 8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.btn.main{background:var(--ink);color:var(--board);border-color:var(--ink)}
+button.btn:disabled{opacity:.35;cursor:not-allowed}
+button.btn:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+#msg{min-height:1.5em;margin:14px 0 0;text-align:center;font-weight:700}
+#msg .note{display:block;font-weight:400;color:var(--muted);margin-top:6px;line-height:1.5}
+h2{font-size:1.1rem;margin:24px 0 10px}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tile{width:48px;height:48px;border-radius:8px;display:grid;place-items:center;font-size:1.6rem;font-weight:800;color:#fff}
+.tile.hit{background:var(--hit)}.tile.near{background:var(--near);color:#1d2b26}.tile.miss{background:var(--miss)}
+.rules{color:var(--muted);line-height:1.55;font-size:.95rem}
+.rules b{color:var(--ink)}
+
+/* Home page */
+body.home{align-items:center}
+.home main{max-width:440px}
+.home h1{font-size:3.4rem;margin:0 0 6px}
+.home .sub{margin:0 0 26px}
+.logo{display:flex;gap:8px;margin-bottom:14px}
+.logo i{display:block;width:10px;height:44px;border-radius:5px;background:var(--stick);box-shadow:inset 0 0 0 2px var(--stick-edge)}
+.choice{display:block;text-decoration:none;color:var(--ink);background:var(--board);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px;transition:transform .12s,border-color .12s}
+.choice:hover{transform:translateY(-2px);border-color:var(--ink)}
+.choice:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
+.choice b{display:block;font-size:1.4rem;margin-bottom:4px}
+.choice span{color:var(--muted);line-height:1.45}
