@@ -158,6 +158,41 @@
       if (el) el.textContent = "Next puzzle in " + pad(Math.floor(left / 3600)) + ":" + pad(Math.floor(left % 3600 / 60)) + ":" + pad(left % 60) + ".";
     }
 
+    /* ---- Sharing (daily modes) ---- */
+    function shareText(){
+      var won = guesses.length && guesses[guesses.length - 1] === target.join("");
+      var icons = {hit: "\uD83D\uDFE9", near: "\uD83D\uDFE8", miss: "\u2B1B"};
+      var lines = [
+        showQuestion ? "Sticks Daily: Normal" : "Sticks Daily: Hard",
+        prettyDate(today.key) + " \u00B7 " + (won ? guesses.length : "X") + "/" + LIVES + (hintUsed ? " \u00B7 hint used" : "")
+      ];
+      guesses.forEach(function(gs){
+        lines.push(score(gs.split(""), target).map(function(r){ return icons[r]; }).join(""));
+      });
+      lines.push(location.origin && location.origin !== "null" ? location.origin + location.pathname.replace(/[^\/]*$/, "") : location.href);
+      return lines.join("\n");
+    }
+
+    function shareResults(){
+      var text = shareText(), note = app.querySelector("#sharemsg");
+      function manual(){
+        note.textContent = "Copy your results from the box:";
+        var ta = document.createElement("textarea");
+        ta.className = "sharebox"; ta.readOnly = true; ta.rows = guesses.length + 3; ta.value = text;
+        note.appendChild(ta); ta.focus(); ta.select();
+      }
+      function copy(){
+        if (navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(function(){
+            note.textContent = "Results copied. Paste them anywhere to share.";
+          }, manual);
+        } else manual();
+      }
+      if (navigator.share && window.matchMedia && window.matchMedia("(pointer: coarse)").matches){
+        navigator.share({text: text}).catch(function(e){ if (!e || e.name !== "AbortError") copy(); });
+      } else copy();
+    }
+
     /* ---- Board ---- */
     function build(){
       digitsEl.innerHTML = ""; readEls = []; segEls = [];
@@ -262,6 +297,11 @@
         var n = document.createElement("span"); n.className = "note"; n.textContent = current.note; msgEl.appendChild(n);
       }
       if (DAILY){
+        var sb = document.createElement("button");
+        sb.type = "button"; sb.className = "btn main"; sb.textContent = "Share results";
+        sb.style.cssText = "margin-top:12px;width:100%"; sb.addEventListener("click", shareResults);
+        var sm = document.createElement("span"); sm.className = "note"; sm.id = "sharemsg";
+        msgEl.appendChild(sb); msgEl.appendChild(sm);
         var c = document.createElement("span"); c.className = "note"; c.id = "countdown"; msgEl.appendChild(c);
         updateCountdown(); return;
       }
