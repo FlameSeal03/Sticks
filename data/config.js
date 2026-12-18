@@ -36,5 +36,10 @@ window.STICKS_CONFIG = {
   randomDigits: 3,
 
   /* How many digits the hidden number has in hard mode. */
-  hardModeDigits: 3
+  hardModeDigits: 3,
+
+  /* The time zone whose midnight starts a new daily puzzle. Everyone gets
+     the same puzzle no matter where they are. Use a name like
+     "America/Chicago" (Central) or "America/New_York" (Eastern). */
+  dailyTimeZone: "America/Chicago"
 };

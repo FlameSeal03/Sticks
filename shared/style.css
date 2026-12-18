@@ -64,3 +64,4 @@ body.home{align-items:center}
 .choice:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
 .choice b{display:block;font-size:1.4rem;margin-bottom:4px}
 .choice span{color:var(--muted);line-height:1.45}
+.home h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 10px}

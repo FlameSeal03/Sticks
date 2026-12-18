@@ -9,6 +9,39 @@
   var lookup = {};
   Object.keys(MAP).forEach(function(n){ lookup[MAP[n].split("").sort().join("")] = n; });
 
+  /* ---- Daily puzzle helpers ---- */
+  function hashStr(s){
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed){
+    var a = seed >>> 0;
+    return function(){
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /* Current date (YYYY-MM-DD) and seconds since midnight in the daily time zone. */
+  function zonedNow(tz){
+    var opts = {hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+                hour: "2-digit", minute: "2-digit", second: "2-digit"};
+    var f;
+    try { opts.timeZone = tz; f = new Intl.DateTimeFormat("en-US", opts); }
+    catch (e) { delete opts.timeZone; f = new Intl.DateTimeFormat("en-US", opts); }
+    var o = {};
+    f.formatToParts(new Date()).forEach(function(p){ o[p.type] = p.value; });
+    return { key: o.year + "-" + o.month + "-" + o.day, secs: (+o.hour % 24) * 3600 + (+o.minute) * 60 + (+o.second) };
+  }
+  function dayNumber(key){ var p = key.split("-"); return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
+  function prettyDate(key){
+    var p = key.split("-");
+    return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).toLocaleDateString("en-US", {month: "long", day: "numeric", timeZone: "UTC"});
+  }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+
   function init(opts){
     opts = opts || {};
     var app = document.getElementById("app");
@@ -23,11 +56,16 @@
     var LIVES = CFG.lives || 6;
     var BASE_BUDGET = (CFG.stickBudget === undefined) ? "exact" : CFG.stickBudget;
     var HINT_COST = (CFG.hintCost === undefined) ? 1 : CFG.hintCost;
+    var DAILY = !!opts.daily, TZ = CFG.dailyTimeZone || "America/Chicago";
+    var today = DAILY ? zonedNow(TZ) : null;
+    var storeKey = DAILY ? "sticks-daily-" + (showQuestion ? "normal" : "hard") + "-" + today.key : "";
+    var introText = opts.intro || "";
+    if (DAILY) introText += " Today\u2019s puzzle: " + prettyDate(today.key) + ".";
 
     app.innerHTML =
       '<a class="back" href="index.html">← Home</a>' +
       '<h1>' + (opts.title || "Sticks") + '</h1>' +
-      '<p class="sub">' + (opts.intro || "") + '</p>' +
+      '<p class="sub">' + introText + '</p>' +
       (showQuestion ? '<div class="q" id="question" aria-live="polite"></div>' : '') +
       '<section class="board" aria-label="Game board">' +
         '<div class="stats"><div>Sticks left: <b id="left"></b></div><div>Lives: <b id="lives"></b></div></div>' +
@@ -51,6 +89,7 @@
     var target, digitCount, budget, livesLeft, guesses, state, over, current, hintUsed, queue = [];
     var readEls = [], segEls = [];
 
+    /* ---- Choosing the question or number ---- */
     function nextQuestion(){
       if (!QUESTIONS.length) return null;
       if (!queue.length){
@@ -64,6 +103,62 @@
       return queue.shift();
     }
 
+    /* Same question for everyone on a given day. Each pass through the list
+       uses every question once, in an order that is fixed by the pass number. */
+    function dailyQuestion(){
+      var N = QUESTIONS.length;
+      if (!N) return null;
+      var day = dayNumber(today.key), cycle = Math.floor(day / N), pos = day % N;
+      var order = [], i;
+      for (i = 0; i < N; i++) order.push(i);
+      var r = rng(hashStr("sticks-cycle-" + cycle));
+      for (i = N - 1; i > 0; i--){ var j = Math.floor(r() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+      return QUESTIONS[order[pos]];
+    }
+
+    function hintText(){
+      var h = 0, v = 0;
+      target.forEach(function(d){ MAP[d].split("").forEach(function(s){ if ("adg".indexOf(s) > -1) h++; else v++; }); });
+      return "Hint: " + h + " horizontal and " + v + " vertical sticks.";
+    }
+
+    /* ---- Daily progress is saved in the browser so a refresh can't reset it ---- */
+    function saveDaily(){
+      if (!DAILY) return;
+      try { localStorage.setItem(storeKey, JSON.stringify({guesses: guesses, lives: livesLeft, hint: hintUsed, over: over})); } catch (e) {}
+    }
+
+    function restore(){
+      var saved = null;
+      try {
+        for (var k = localStorage.length - 1; k >= 0; k--){
+          var key = localStorage.key(k);
+          if (key && key.indexOf("sticks-daily-") === 0 && key.indexOf(today.key) === -1) localStorage.removeItem(key);
+        }
+        var raw = localStorage.getItem(storeKey);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) { return; }
+      if (!saved || !saved.guesses || !saved.guesses.every(function(s){ return typeof s === "string" && s.length === digitCount; })) return;
+      saved.guesses.forEach(function(gs){ var g = gs.split(""); addRow(g, score(g, target)); guesses.push(gs); });
+      livesLeft = saved.lives; hintUsed = !!saved.hint;
+      if (hintUsed) hintLine.textContent = hintText();
+      if (saved.over){
+        over = true;
+        var won = guesses.length && guesses[guesses.length - 1] === target.join("");
+        endRound(won ? "Correct! You got it in " + guesses.length + (guesses.length === 1 ? " guess." : " guesses.")
+                     : "Out of lives. The answer was " + target.join("") + ".");
+      }
+      render();
+    }
+
+    function updateCountdown(){
+      var now = zonedNow(TZ);
+      if (now.key !== today.key){ location.reload(); return; }
+      var left = Math.max(0, 86400 - now.secs), el = app.querySelector("#countdown");
+      if (el) el.textContent = "Next puzzle in " + pad(Math.floor(left / 3600)) + ":" + pad(Math.floor(left % 3600 / 60)) + ":" + pad(left % 60) + ".";
+    }
+
+    /* ---- Board ---- */
     function build(){
       digitsEl.innerHTML = ""; readEls = []; segEls = [];
       digitsEl.classList.toggle("compact", digitCount > 3);
@@ -157,6 +252,7 @@
         if (livesLeft <= 0){ over = true; endRound("Out of lives. The answer was " + target.join("") + "."); }
         else { state = emptyState(); say(""); }
       }
+      saveDaily();
       render();
     }
 
@@ -165,18 +261,28 @@
       if (current && current.note){
         var n = document.createElement("span"); n.className = "note"; n.textContent = current.note; msgEl.appendChild(n);
       }
+      if (DAILY){
+        var c = document.createElement("span"); c.className = "note"; c.id = "countdown"; msgEl.appendChild(c);
+        updateCountdown(); return;
+      }
       var b = document.createElement("button");
       b.className = "btn main"; b.textContent = "Play again"; b.style.cssText = "margin-top:12px;width:100%";
       b.addEventListener("click", start); msgEl.appendChild(b); b.focus();
     }
 
     function start(){
-      current = showQuestion ? nextQuestion() : null;
+      var rand = Math.random;
+      if (DAILY){
+        rand = rng(hashStr((showQuestion ? "sticks-normal-" : "sticks-hard-") + today.key));
+        current = showQuestion ? dailyQuestion() : null;
+      } else {
+        current = showQuestion ? nextQuestion() : null;
+      }
       if (current){
         target = String(current.answer).split("");
       } else {
         target = [];
-        for (var i = 0; i < fallbackDigits; i++) target.push(String(Math.floor(Math.random() * 10)));
+        for (var i = 0; i < fallbackDigits; i++) target.push(String(Math.floor(rand() * 10)));
       }
       if (qEl){
         qEl.innerHTML = "";
@@ -192,6 +298,7 @@
       histEl.innerHTML = '<p class="rules">No guesses yet. Tap a slot to place a stick.</p>';
       hintLine.textContent = "";
       say(""); build(); render();
+      if (DAILY) restore();
     }
 
     if (CFG.hintsEnabled === false) hintBtn.style.display = "none";
@@ -201,13 +308,13 @@
         if (livesLeft <= HINT_COST){ say("You need more than " + HINT_COST + (HINT_COST === 1 ? " life" : " lives") + " left to use a hint."); return; }
         livesLeft -= HINT_COST; hintUsed = true;
       }
-      var h = 0, v = 0;
-      target.forEach(function(d){ MAP[d].split("").forEach(function(s){ if ("adg".indexOf(s) > -1) h++; else v++; }); });
-      hintLine.textContent = "Hint: " + h + " horizontal and " + v + " vertical sticks.";
+      hintLine.textContent = hintText();
+      saveDaily();
       render();
     });
     submitEl.addEventListener("click", submit);
     clearEl.addEventListener("click", function(){ if (!over){ state = emptyState(); say(""); render(); } });
+    if (DAILY) setInterval(updateCountdown, 1000);
     start();
   }
 
